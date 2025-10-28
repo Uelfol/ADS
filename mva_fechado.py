@@ -1,5 +1,5 @@
 # mva_fechado.py
-# Algoritmo MVA fechado exato (rede fechada com centros M/M/1)
+# Algoritmo MVA fechado exato (rede fechada com centros M/M/1) e aproximado (Schweitzer).
 # - Tabela por iteração (tempos de resposta, throughput e comprimentos de fila)
 # - Gráfico 1: Throughput vs. população
 # - Gráfico 2: Tempo de resposta do sistema vs. população
@@ -104,7 +104,7 @@ def mva_fechado_aproximado(
     if N_i_init is not None and len(N_i_init) == K:
         N_i = N_i_init[:]
     else:
-        N_i = [N / K] * K
+        N_i = [N / K] * K  # Substui o FOR inicial
     alpha = (N - 1.0) / N  # fator de auto-exclusão
 
     err = float("inf")
