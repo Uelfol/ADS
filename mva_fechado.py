@@ -8,6 +8,7 @@
 from typing import List, Dict, Optional
 import argparse
 import math
+import pandas as pd
 
 from matplotlib import pyplot as plt
 # import matplotlib.pyplot as plt
@@ -159,29 +160,21 @@ def mva_fechado_aproximado_hist(
         N_i_warm = [ni * (n + 1) / max(n, 1) for ni in res["N_i"]]
     return history
 
-def imprimir_tabela(history: List[Dict], nomes: List[str], out_txt: str = "tabela_mva.txt") -> None:
-    """Imprime uma tabela semelhante à da imagem e salva em .txt."""
+def imprimir_tabela(history: List[Dict], nomes: List[str], out_csv: str = "tabela_mva.csv") -> None:
+    """Imprime uma tabela no console e salva um CSV com pandas."""
+    # Construir e salvar CSV
+    cols_resp = [f"R_{nome}" for nome in nomes] + ["R_Sistema"]
+    cols_filas = [f"N_{nome}" for nome in nomes]
+    all_cols = ["Iter"] + cols_resp + ["Throughput"] + cols_filas
+
     if not history:
-        msg = "Sem dados para exibir."
-        print(msg)
-        try:
-            with open(out_txt, "w", encoding="utf-8", newline="\n") as f:
-                f.write(msg + "\n")
-        except Exception:
-            pass
+        print("Sem dados para exibir.")
+        # Salva CSV vazio com cabeçalho
+        pd.DataFrame(columns=all_cols).to_csv(out_csv, index=False, encoding="utf-8")
+        print(f"\nCSV salvo em {out_csv}")
         return
 
-    w_iter = 6
-    w_num = 10
-
-    # Cabeçalho
-    head_cols_resp = " | ".join([f"{nome:^{w_num}}" for nome in nomes] + [f"{'Sistema':^{w_num}}"])
-    head_cols_filas = " | ".join([f"{nome:^{w_num}}" for nome in nomes])
-    header = f"{'Iter':>{w_iter}} | {head_cols_resp} | {'Throughput':^{w_num}} | {head_cols_filas}"
-    sep = "-" * (w_iter + 3 + len(head_cols_resp) + 3 + w_num + 3 + len(head_cols_filas))
-
-    # Constrói linhas
-    lines = [header, sep]
+    rows = []
     for row in history:
         n = row["n"]
         R_i = row["R_i"]
@@ -189,21 +182,16 @@ def imprimir_tabela(history: List[Dict], nomes: List[str], out_txt: str = "tabel
         X = row["X"]
         N_i = row["N_i"]
 
-        r_vals = " | ".join([f"{v:>{w_num}.3f}" for v in R_i] + [f"{R_sys:>{w_num}.3f}"])
-        q_vals = " | ".join([f"{v:>{w_num}.3f}" for v in N_i])
-        lines.append(f"{n:>{w_iter}d} | {r_vals} | {X:>{w_num}.3f} | {q_vals}")
+        d = {"Iter": n, "R_Sistema": R_sys, "Throughput": X}
+        for i, nome in enumerate(nomes):
+            d[f"R_{nome}"] = R_i[i]
+            d[f"N_{nome}"] = N_i[i]
+        rows.append(d)
 
-    # Imprime no console
-    for ln in lines:
-        print(ln)
-
-    # Salva no arquivo .txt
-    try:
-        with open(out_txt, "w", encoding="utf-8", newline="\n") as f:
-            f.write("\n".join(lines) + "\n")
-        print(f"\nTabela salva em {out_txt}")
-    except OSError as e:
-        print(f"\nAviso: não foi possível salvar em {out_txt}: {e}")
+    df = pd.DataFrame(rows, columns=all_cols).round(4)
+    df.to_csv(out_csv, index=False, encoding="utf-8")
+    print(df.to_string(index=False))
+    print(f"\nCSV salvo em {out_csv}")
 
 def imprimir_tabela_aproximada(res: Dict, nomes: List[str], out_txt: str = "tabela_mva_aprox.txt") -> None:
     """Imprime e salva a tabela final do MVA aproximado."""
@@ -276,8 +264,8 @@ def executar_conforme_modo(args, nomes_default=None):
 
     if modo == "exato":
         history = mva_fechado_exato(N=args.N, S=args.S, V=args.V, Z=args.Z, nomes=args.nomes)
-        out_txt = f"tabela_mva_{modo}.txt"  # -> 'tabela_mva_exato.txt'
-        imprimir_tabela(history, args.nomes, out_txt=out_txt)
+        out_csv = f"tabela_mva_{modo}.csv"
+        imprimir_tabela(history, args.nomes, out_csv=out_csv)
         plotar(history, modo=modo)
         print("\nModo exato concluído.")
     else:
@@ -286,8 +274,8 @@ def executar_conforme_modo(args, nomes_default=None):
                 N_max=args.N, S=args.S, V=args.V, Z=args.Z, nomes=args.nomes,
                 eps=args.eps, max_iter=args.max_iter
             )
-            out_txt = f"tabela_mva_{modo}.txt"  # -> 'tabela_mva_aprox.txt'
-            imprimir_tabela(history, args.nomes, out_txt=out_txt)
+            out_csv = f"tabela_mva_{modo}.csv"
+            imprimir_tabela(history, args.nomes, out_csv=out_csv)
             plotar(history, modo=modo)
             print("\nModo aproximado (série) concluído.")
         else:
@@ -295,7 +283,7 @@ def executar_conforme_modo(args, nomes_default=None):
                 N=args.N, S=args.S, V=args.V, Z=args.Z, nomes=args.nomes,
                 eps=args.eps, max_iter=args.max_iter
             )
-            out_txt = f"tabela_mva_{modo}.txt"  # -> 'tabela_mva_aprox.txt'
+            out_txt = f"tabela_mva_{modo}.txt"
             imprimir_tabela_aproximada(res, args.nomes, out_txt=out_txt)
             hist = [{"n": args.N, "R_i": res["R_i"], "R_sys": res["R_sys"], "X": res["X"], "N_i": res["N_i"]}]
             plotar(hist, modo=modo)
@@ -303,8 +291,6 @@ def executar_conforme_modo(args, nomes_default=None):
 
 
 def main():
-    # Exemplo padrão (edite conforme seu caso)
-    # Estes valores seguem a estrutura da tabela da imagem: 3 centros (CPU, Disco A, Disco B)
     nomes_default = ["CPU", "Disco A", "Disco B"]
     # S_default = [0.125, 0.300, 0.200]   # tempos de serviço por visita (segundos)
     S_default = [0.125, 0.300, 0.200]   # tempos de serviço por visita (segundos)
