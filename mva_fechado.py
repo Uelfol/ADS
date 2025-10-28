@@ -49,7 +49,7 @@ def mva_fechado_exato(
         return []
 
     # N_i(0) = 0
-    N_i = [0.0] * K
+    N_i = [0.0] * K  # Substitui o FOR inicial
     history: List[Dict] = []
 
     for n in range(1, N + 1):
@@ -319,7 +319,7 @@ def main():
     parser.add_argument("--S", type=float, nargs="+", default=S_default, help="Tempos de serviço por visita.")
     parser.add_argument("--V", type=float, nargs="+", default=V_default, help="Visitas por ciclo.")
     parser.add_argument("--nomes", type=str, nargs="+", default=nomes_default, help="Nomes dos centros.")
-    parser.add_argument("--modo", choices=["exato", "aprox"], default="aprox", help="Escolhe o algoritmo.")
+    parser.add_argument("--modo", choices=["exato", "aprox"], default="exato", help="Escolhe o algoritmo.")
     parser.add_argument("--serie", action="store_true", help="No modo aprox, calcula para n=1..N e imprime tabela/curvas.")
     parser.add_argument("--eps", type=float, default=1e-8, help="Tolerância de convergência (aprox).")
     parser.add_argument("--max_iter", type=int, default=10000, help="Iterações máximas (aprox).")
