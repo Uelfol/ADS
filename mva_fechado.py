@@ -147,10 +147,30 @@ def imprimir_tabela(history: List[Dict], nomes: List[str], out_csv: str = "tabel
     print(f"\nCSV salvo em {out_csv}")
 
 
-def plotar(history: List[Dict], modo: str) -> None:
     """Gera e salva os dois gráficos solicitados, incluindo o modo no título e no nome do arquivo."""
-    if not history:
+def plotar(history: List[Dict], modo: str, S: List[float], V: List[float], Z: float, N_total: int) -> None:
+    """Plota X e R com limites assintóticos otimista e pessimista."""
+    if not history or N_total <= 0:
         return
+
+    # Demandas por centro e agregadas
+    D_i = [V[i] * S[i] for i in range(len(S))]
+    D_total = sum(D_i)
+    D_max = max(D_i)
+
+    # Grade de N para desenhar os limites
+    n_grid = list(range(1, N_total + 1))
+
+    # Limites para Throughput
+    x_opt = [n / (Z + (D_total)) for n in n_grid]      # otimista
+    x_pes = [1.0 / D_max for _ in n_grid]            # pessimista
+
+    # Limites para Tempo de Resposta
+    r_opt = [D_total for _ in n_grid]                # otimista
+    r_pes = [n * D_max - Z for n in n_grid]          # pessimista (assíntote)
+
+    # Detectar se o histórico é uma série 1..N (modo exato) ou apenas iterações (modo aprox)
+    is_serie = len(history) == N_total and history[0].get("n", None) == 1 and history[-1].get("n", None) == N_total
 
     n_vals = [row["n"] for row in history]
     x_vals = [row["X"] for row in history]
@@ -158,21 +178,34 @@ def plotar(history: List[Dict], modo: str) -> None:
 
     # Gráfico de Throughput
     plt.figure(figsize=(7, 4))
-    plt.plot(n_vals, x_vals, marker="o")
+    # Limites assintóticos
+    if is_serie:
+        plt.plot(n_grid, x_opt, "g-", label="X otimista N/(Z+D)")
+        plt.plot(n_grid, x_pes, "r-", label="X pessimista 1/D_max")
+    plt.plot(n_vals, x_vals, marker="o", color="tab:blue", label=f"X [{modo}]")
+
     plt.title(f"Throughput do sistema (X) vs. população (N) [{modo}]")
     plt.xlabel("N (clientes)")
     plt.ylabel("X (throughput)")
     plt.grid(True, alpha=0.3)
+    plt.legend()
     plt.tight_layout()
     plt.savefig(f"throughput_{modo}.png", dpi=150)
 
     # Gráfico de Tempo de Resposta do Sistema
     plt.figure(figsize=(7, 4))
-    plt.plot(n_vals, r_sys_vals, color="tab:red", marker="s")
+
+    if is_serie:
+        # Limites assintóticos
+        plt.plot(n_grid, r_opt, "g-", label="R otimista D")
+        plt.plot(n_grid, r_pes, "r-", label="R pessimista N·D_max - Z")
+
+    plt.plot(n_vals, r_sys_vals, color="tab:blue", marker="s", label=f"R [{modo}]")
     plt.title(f"Tempo de resposta do sistema (R) vs. população (N) [{modo}]")
     plt.xlabel("N (clientes)")
     plt.ylabel("R (tempo)")
     plt.grid(True, alpha=0.3)
+    plt.legend()
     plt.tight_layout()
     plt.savefig(f"tempo_resposta_{modo}.png", dpi=150)
 
@@ -190,8 +223,9 @@ def executar_conforme_modo(args, nomes_default=None):
         )
 
     out_csv = f"tabela_mva_{modo}.csv"
-    imprimir_tabela(history, args.nomes, out_csv=out_csv)  # salva CSV
-    plotar(history, modo=modo)                             # plota gráficos
+    imprimir_tabela(history, args.nomes, out_csv=out_csv)
+    # Passar S, V, Z e N para desenhar limites assintóticos
+    plotar(history, modo=modo, S=args.S, V=args.V, Z=args.Z, N_total=args.N)
     print(f"\nModo {modo} concluído.")
 
 
