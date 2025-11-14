@@ -147,9 +147,9 @@ def imprimir_tabela(history: List[Dict], nomes: List[str], out_csv: str = "tabel
     print(f"\nCSV salvo em {out_csv}")
 
 
-    """Gera e salva os dois gráficos solicitados, incluindo o modo no título e no nome do arquivo."""
 def plotar(history: List[Dict], modo: str, S: List[float], V: List[float], Z: float, N_total: int) -> None:
-    """Plota X e R com limites assintóticos otimista e pessimista."""
+    """Gera e salva os dois gráficos solicitados, incluindo o modo no título e no nome do arquivo.
+    Plota X e R com limites assintóticos otimista e pessimista."""
     if not history or N_total <= 0:
         return
 
@@ -162,7 +162,7 @@ def plotar(history: List[Dict], modo: str, S: List[float], V: List[float], Z: fl
     n_grid = list(range(1, N_total + 1))
 
     # Limites para Throughput
-    x_opt = [n / (Z + (D_total)) for n in n_grid]      # otimista
+    x_opt = [n / (Z + D_total) for n in n_grid]      # otimista
     x_pes = [1.0 / D_max for _ in n_grid]            # pessimista
 
     # Limites para Tempo de Resposta
@@ -197,8 +197,8 @@ def plotar(history: List[Dict], modo: str, S: List[float], V: List[float], Z: fl
 
     if is_serie:
         # Limites assintóticos
-        plt.plot(n_grid, r_opt, "g-", label="R otimista D")
-        plt.plot(n_grid, r_pes, "r-", label="R pessimista N·D_max - Z")
+        plt.plot(n_grid, r_opt, "r-", label="R otimista D")
+        plt.plot(n_grid, r_pes, "g-", label="R pessimista N·D_max - Z")
 
     plt.plot(n_vals, r_sys_vals, color="tab:blue", marker="s", label=f"R [{modo}]")
     plt.title(f"Tempo de resposta do sistema (R) vs. população (N) [{modo}]")
