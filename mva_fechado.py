@@ -1,10 +1,3 @@
-# mva_fechado.py
-# Algoritmo MVA fechado exato (rede fechada com centros M/M/1) e aproximado (Schweitzer).
-# - Tabela por iteração (tempos de resposta, throughput e comprimentos de fila)
-# - Gráfico 1: Throughput vs. população
-# - Gráfico 2: Tempo de resposta do sistema vs. população
-
-
 from typing import List, Dict, Optional
 import argparse
 import math
@@ -22,27 +15,8 @@ def mva_fechado_exato(
     nomes: List[str],
 ) -> List[Dict]:
     """
-    Implementa o MVA fechado exato para centros M/M/1, FCFS.
-    Entradas:
-      - N: população total (clientes na rede)
-      - S[i]: tempo de serviço médio por visita no centro i
-      - V[i]: visitas médias ao centro i por ciclo
-      - Z: think time (centro de atraso externo)
-      - nomes[i]: nome do centro i
-    Saída:
-      - history: lista com um dicionário por iteração n=1..N:
-          {
-            'n': n,
-            'R_i': [R_i(n) ...],
-            'R_sys': R(n),
-            'X': X_0(n),
-            'N_i': [N_i(n) ...]
-          }
-    Fórmulas:
-      - R_i(n) = S_i * (1 + N_i(n-1))               (centro M/M/1)
-      - R(n)   = sum_i V_i * R_i(n)
-      - X(n)   = n / (Z + R(n))
-      - N_i(n) = X(n) * V_i * R_i(n)
+    Implementa o MVA fechado exato.
+    Retorna histórico por iteração (lista de dicionários).
     """
     K = len(S)
     assert K == len(V) == len(nomes), "S, V e nomes precisam ter o mesmo tamanho."
@@ -88,13 +62,7 @@ def mva_fechado_aproximado(
     max_iter: int = 10000,
 ) -> List[Dict]:
     """
-    Algoritmo MVA aproximado (Schweitzer) conforme pseudocódigo:
-      Inicialização: N_i = N / K
-      WHILE max_i |N_i - X0 R_i V_i| > eps DO
-         R_i = S_i * (1 + (N-1)/N * N_i)
-         R   = sum_i R_i V_i
-         X0  = N / (R + Z)
-         N_i = X0 V_i R_i
+    Algoritmo MVA aproximado (Schweitzer).
     Retorna histórico por iteração (lista de dicionários).
     """
     K = len(S)
@@ -216,7 +184,6 @@ def executar_conforme_modo(args, nomes_default=None):
     if modo == "exato":
         history = mva_fechado_exato(N=args.N, S=args.S, V=args.V, Z=args.Z, nomes=args.nomes)
     else:
-        # Aproximado: já retorna histórico de iterações; normaliza para o formato do exato
         history = mva_fechado_aproximado(
             N=args.N, S=args.S, V=args.V, Z=args.Z, nomes=args.nomes,
             eps=args.eps, max_iter=args.max_iter
@@ -244,7 +211,6 @@ def main():
     parser.add_argument("--V", type=float, nargs="+", default=V_default, help="Visitas por ciclo.")
     parser.add_argument("--nomes", type=str, nargs="+", default=nomes_default, help="Nomes dos centros.")
     parser.add_argument("--modo", choices=["exato", "aprox"], default="aprox", help="Escolhe o algoritmo.")
-    parser.add_argument("--serie", action="store_true", help="No modo aprox, calcula para n=1..N e imprime tabela/curvas.")
     # parser.add_argument("--eps", type=float, default=1e-8, help="Tolerância de convergência (aprox).")
     parser.add_argument("--eps", type=float, default=0.01, help="Tolerância de convergência (aprox).")
     parser.add_argument("--max_iter", type=int, default=10000, help="Iterações máximas (aprox).")
